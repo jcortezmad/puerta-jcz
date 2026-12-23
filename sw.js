@@ -5,9 +5,10 @@ const lee=async()=>{const b=await caja();return new Promise((si,no)=>{const q=b.
 const abre=async b=>crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b,0,12)},llave,new Uint8Array(b,12));
 async function lista(fresca){
   llave??=await lee();if(!llave)return null;if(indice&&!fresca)return indice;
-  const c=await caches.open(C),u=RAIZ+'d/indice2.bin';let b;try{const g=await c.match(u),r=await Promise.race([fetch(u,{cache:'no-store'}),new Promise((_,no)=>setTimeout(no,g?5000:60000))]);if(!r.ok)throw 0;await c.put(u,r.clone());b=await r.arrayBuffer()}catch{const g=await c.match(u);if(!g)return indice;b=await g.arrayBuffer()}
+  // Solo al abrir se pregunta por la versión nueva. A mitad de juego (Android apaga y despierta a este guardián a menudo) se sigue con la que se abrió: nunca se mezclan dos.
+  const c=await caches.open(C),u=RAIZ+'d/indice2.bin',ya=!fresca&&await c.match(u);let b;if(ya)b=await ya.arrayBuffer();else try{const g=await c.match(u),r=await Promise.race([fetch(u,{cache:'no-store'}),new Promise((_,no)=>setTimeout(no,g?5000:60000))]);if(!r.ok)throw 0;await c.put(u,r.clone());b=await r.arrayBuffer()}catch{const g=await c.match(u);if(!g)return indice;b=await g.arrayBuffer()}
   try{indice=JSON.parse(new TextDecoder().decode(await abre(b)))}catch{llave=indice=null;return null} // la clave cambió: vuelve a la puerta
-  const vale=new Set([u,...Object.values(indice).map(f=>RAIZ+'d/'+f.id)]);for(const q of await c.keys())if(!vale.has(q.url))await c.delete(q);return indice;
+  if(ya)return indice;const vale=new Set([u,...Object.values(indice).map(f=>RAIZ+'d/'+f.id)]);for(const q of await c.keys())if(!vale.has(q.url))await c.delete(q);return indice;
 }
 const bajando=new Map(),oyen=new Set();
 /** Baja un archivo una sola vez aunque lo pidan varios, contando los bytes, y con tres intentos. */
