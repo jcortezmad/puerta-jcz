@@ -5,14 +5,23 @@ const lee=async()=>{const b=await caja();return new Promise((si,no)=>{const q=b.
 const abre=async b=>crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b,0,12)},llave,new Uint8Array(b,12));
 async function lista(fresca){
   llave??=await lee();if(!llave)return null;if(indice&&!fresca)return indice;
-  const c=await caches.open(C),u=RAIZ+'d/indice.bin';let b;try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 0;await c.put(u,r.clone());b=await r.arrayBuffer()}catch{const g=await c.match(u);if(!g)return indice;b=await g.arrayBuffer()}
+  const c=await caches.open(C),u=RAIZ+'d/indice2.bin';let b;try{const g=await c.match(u),r=await Promise.race([fetch(u,{cache:'no-store'}),new Promise((_,no)=>setTimeout(no,g?5000:60000))]);if(!r.ok)throw 0;await c.put(u,r.clone());b=await r.arrayBuffer()}catch{const g=await c.match(u);if(!g)return indice;b=await g.arrayBuffer()}
   try{indice=JSON.parse(new TextDecoder().decode(await abre(b)))}catch{llave=indice=null;return null} // la clave cambió: vuelve a la puerta
   const vale=new Set([u,...Object.values(indice).map(f=>RAIZ+'d/'+f.id)]);for(const q of await c.keys())if(!vale.has(q.url))await c.delete(q);return indice;
 }
-async function trae(f){if(memo.has(f.id))return memo.get(f.id);const c=await caches.open(C),u=RAIZ+'d/'+f.id;let r=await c.match(u);if(!r){r=await fetch(u);if(!r.ok)throw Error(r.status);await c.put(u,r.clone())}
-  const b=await abre(await r.arrayBuffer());if(f.t.startsWith('audio')){memo.set(f.id,b);if(memo.size>2)memo.delete(memo.keys().next().value)}return b}
+const bajando=new Map(),oyen=new Set();
+/** Baja un archivo una sola vez aunque lo pidan varios, contando los bytes, y con tres intentos. */
+const guarda=f=>{let q=bajando.get(f.id);if(!q){q={n:0};q.p=(async()=>{const c=await caches.open(C),u=RAIZ+'d/'+f.id;for(let i=0;;i++)try{q.n=0;const r=await fetch(u);if(!r.ok)throw Error(r.status);const p=[],l=r.body.getReader();for(;;){const{done,value}=await l.read();if(done)break;p.push(value);q.n+=value.length;oyen.forEach(o=>o())}const b=await new Blob(p).arrayBuffer();if(f.n&&b.byteLength!==f.n)throw Error('incompleto');await c.put(u,new Response(b));return b}catch(x){if(i>1)throw x;await new Promise(s=>setTimeout(s,700*(i+1)))}})().finally(()=>bajando.delete(f.id));bajando.set(f.id,q)}return q};
+const esta=async f=>!!await(await caches.open(C)).match(RAIZ+'d/'+f.id);
+async function trae(f){if(memo.has(f.id))return memo.get(f.id);const r=await(await caches.open(C)).match(RAIZ+'d/'+f.id),b0=r?await r.arrayBuffer():await guarda(f).p;
+  let b=await abre(b0);if(f.z)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(f.t.startsWith('audio')){memo.set(f.id,b);if(memo.size>2)memo.delete(memo.keys().next().value)}return b}
+/** Lo imprescindible, seis a la vez, avisando a la barra de cuánto va. */
+async function baja(rutas,di){const L=await lista(),fs=rutas.map(x=>L?.[x]).filter(Boolean),hecho=new Map(),total=fs.reduce((n,f)=>n+f.n,0);let ult=0;
+  const cuenta=ya=>{if(!ya&&Date.now()-ult<120)return;ult=Date.now();let n=0;for(const f of fs)n+=hecho.get(f.id)??Math.min(f.n*.999,bajando.get(f.id)?.n||0);di({hecho:n,total})},o=()=>cuenta();oyen.add(o);
+  try{await Promise.all(fs.map(async f=>{if(await esta(f))hecho.set(f.id,f.n)}));cuenta(true);const cola=fs.filter(f=>!hecho.has(f.id)).sort((a,b)=>b.n-a.n);await Promise.all(Array.from({length:6},async()=>{for(let f;f=cola.shift();){await guarda(f).p;hecho.set(f.id,f.n);cuenta(true)}}))}finally{oyen.delete(o)}}
+let sigue=null;const luego=rutas=>sigue??=(async()=>{const L=await lista();for(const x of rutas){const f=L?.[x];if(f&&!await esta(f))await guarda(f).p}})().catch(()=>{}).finally(()=>{sigue=null});
 self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('message',e=>{if(e.data==='abre')e.waitUntil((async()=>{llave=indice=null;e.ports[0]?.postMessage(!!await lista(true))})())});
+self.addEventListener('message',e=>{const d=e.data;if(d==='quien')return e.ports[0]?.postMessage(2);if(d?.baja)return e.waitUntil(baja(d.baja,m=>e.ports[0].postMessage(m)).catch(()=>{}));if(d?.luego)return e.waitUntil(luego(d.luego));if(d==='abre')e.waitUntil((async()=>{llave=indice=null;e.ports[0]?.postMessage(!!await lista(true))})())});
 self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.startsWith(RAIZ))return;const ruta=decodeURIComponent(q.url.slice(RAIZ.length).split(/[?#]/)[0])||'index.html';if(ruta.startsWith('d/')||ruta==='sw.js'||ruta==='llave.json')return;
   e.respondWith((async()=>{const L=await lista(q.mode==='navigate').catch(()=>null),f=L?.[ruta];if(!f)return fetch(q);
     const b=await trae(f),h={'content-type':f.t,'cache-control':'no-store','accept-ranges':'bytes'},m=/^bytes=(\d*)-(\d*)$/.exec(q.headers.get('range')||'');
