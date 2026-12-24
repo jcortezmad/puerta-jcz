@@ -26,4 +26,6 @@ $('f').onsubmit=async e=>{e.preventDefault();muestra(false);$('b').disabled=true
     try{await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(x,0,12)},k,new Uint8Array(x,12))}catch{throw Error('La contraseña no es correcta.')}
     await caja('readwrite',o=>o.put(k,'llave')).catch(()=>{});await entra(k)
   }catch(x){di(x.message);$('b').disabled=false;va(false)}};
+// Invitación por código QR (pedido de Jesús, 24 dic): el enlace trae la contraseña detrás de «#c=». Esa parte no viaja al servidor, y se borra de la barra al leerla.
+{const m=/^#c=([^&]+)/.exec(location.hash);if(m){try{$('c').value=decodeURIComponent(m[1])}catch{}history.replaceState(null,'',location.pathname+location.search);if($('c').value)$('f').requestSubmit?$('f').requestSubmit():$('b').click()}}
 </script></body></html>
