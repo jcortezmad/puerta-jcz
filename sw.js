@@ -35,3 +35,5 @@ self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.
     const b=await trae(f),h={'content-type':f.t,'cache-control':'no-store','accept-ranges':'bytes'},m=/^bytes=(\d*)-(\d*)$/.exec(q.headers.get('range')||'');
     if(!m)return new Response(b,{headers:h});const n=b.byteLength,a=m[1]?+m[1]:Math.max(0,n-m[2]),z=m[1]&&m[2]?Math.min(+m[2],n-1):n-1;if(a>=n)return new Response(null,{status:416,headers:{'content-range':`bytes */${n}`}});
     return new Response(b.slice(a,z+1),{status:206,headers:{...h,'content-range':`bytes ${a}-${z}/${n}`}})})())});
+// Tocar la notificación de «quieren entrar en tu sala» trae el juego al frente
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l[0]?l[0].focus():self.clients.openWindow('./')))});
