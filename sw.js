@@ -1,4 +1,6 @@
 // Versión privada: los archivos del juego están cifrados en d/. Aquí se descifran al vuelo con la clave que quedó guardada en este teléfono.
+// Nadie puede meter el juego dentro de otra web, y la página solo pide lo que usa: micrófono y pantalla despierta
+const CASCO={'content-security-policy':"frame-ancestors 'none'",'x-frame-options':'DENY','x-content-type-options':'nosniff','referrer-policy':'no-referrer','permissions-policy':'camera=(),geolocation=(),payment=(),usb=()'};
 const C='boss-privado',RAIZ=new URL('./',self.location).href;let llave=null,indice=null,motivo='',alm=null;const memo=new Map();
 const plazo=(p,ms,t)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error(t)),ms))]);
 // Si el teléfono está sin espacio o no contesta, se juega igual, bajando cada cosa cuando toca.
@@ -28,10 +30,10 @@ async function baja(rutas,di){const L=await lista(),fs=rutas.map(x=>L?.[x]).filt
 let sigue=null;const luego=rutas=>sigue??=(async()=>{const L=await lista();for(const x of rutas){const f=L?.[x];if(f&&!await esta(f))await guarda(f).p}})().catch(()=>{}).finally(()=>{sigue=null});
 self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('message',e=>{const d=e.data;if(d==='quien')return e.ports[0]?.postMessage(3);if(d?.baja)return e.waitUntil(baja(d.baja,m=>e.ports[0].postMessage(m)).catch(()=>{}));if(d?.luego)return e.waitUntil(luego(d.luego));if(d?.entra)return e.waitUntil((async()=>{let si=false;try{llave=d.entra;indice=null;motivo='';const L=await lista(d.vez>1?2:1);if(L){await trae(L['index.html']);si=true}}catch{motivo='archivo'}e.ports[0]?.postMessage({si,motivo})})());if(d==='abre')e.waitUntil((async()=>{llave=indice=null;e.ports[0]?.postMessage(!!await lista(true))})())});
-self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.startsWith(RAIZ))return;const ruta=decodeURIComponent(q.url.slice(RAIZ.length).split(/[?#]/)[0])||'index.html';if(ruta.startsWith('d/')||ruta==='sw.js'||ruta==='llave.json')return;
+self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.startsWith(RAIZ))return;let ruta;try{ruta=decodeURIComponent(q.url.slice(RAIZ.length).split(/[?#]/)[0])||'index.html'}catch{return}if(ruta.startsWith('d/')||ruta==='sw.js'||ruta==='llave.json')return;
   // Abrir la página: si algo falla se vuelve a la puerta, que lo arregla o dice qué pasa. Nunca una página en blanco.
-  if(q.mode==='navigate')return e.respondWith((async()=>{for(const v of[1,2])try{const f=(await lista(v))?.[ruta];if(!f)break;return new Response(await trae(f),{headers:{'content-type':f.t,'cache-control':'no-store'}})}catch{motivo='archivo';indice=null}return fetch(q)})());
-  e.respondWith((async()=>{const L=await lista().catch(()=>null),f=L?.[ruta];if(!f)return fetch(q);
+  if(q.mode==='navigate')return e.respondWith((async()=>{for(const v of[1,2])try{const f=(await lista(v))?.[ruta];if(!f)break;return new Response(await trae(f),{headers:{'content-type':f.t,'cache-control':'no-store',...CASCO}})}catch{motivo='archivo';indice=null}return fetch(q)})());
+  e.respondWith((async()=>{const L=await lista().catch(()=>null),f=L&&Object.hasOwn(L,ruta)?L[ruta]:null;if(!f)return fetch(q);
     const b=await trae(f),h={'content-type':f.t,'cache-control':'no-store','accept-ranges':'bytes'},m=/^bytes=(\d*)-(\d*)$/.exec(q.headers.get('range')||'');
     if(!m)return new Response(b,{headers:h});const n=b.byteLength,a=m[1]?+m[1]:Math.max(0,n-m[2]),z=m[1]&&m[2]?Math.min(+m[2],n-1):n-1;if(a>=n)return new Response(null,{status:416,headers:{'content-range':`bytes */${n}`}});
     return new Response(b.slice(a,z+1),{status:206,headers:{...h,'content-range':`bytes ${a}-${z}/${n}`}})})())});
