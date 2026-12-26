@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';object-src 'none';base-uri 'none';form-action 'none';frame-src 'none';manifest-src 'self';script-src 'self' 'sha256-0gLMiRgq8iOG7GcY8kGAodZjVjkTQJ0fqAUnLJCVo94=';style-src 'unsafe-inline';img-src 'self';connect-src 'self' https://contador.jcortezmad.workers.dev;worker-src 'self'"><meta name="referrer" content="no-referrer"><title>El Boss</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<style>html,body{height:100%;margin:0;background:#fff;color:#14100e;font:600 19px/1.35 system-ui,sans-serif}body{display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}p{margin:0;max-width:320px}.barra{position:relative;width:min(360px,70vw);height:10px;border-radius:6px;background:#8884;border:1px solid #b98f2a;overflow:hidden}.barra>i{display:block;height:100%;background:#c4162a;transform-origin:0 50%}.anda{animation:llena 9s cubic-bezier(.08,.72,.2,1) forwards}@keyframes llena{from{transform:scaleX(.02)}to{transform:scaleX(.9)}}</style></head><body><p id="t" role="status">Poniendo el juego al día. Tu partida no se toca.</p><div class="barra"><i class="anda"></i></div>
+<script>/* Rescate (Jesús, 26 dic): un guardián viejo que se cuelga atrapa la página del juego y no deja llegar la nueva. Lo que está en d/ no lo toca ningún guardián,
+   así que desde aquí se cambia el guardián y se abre el juego con el mismo «#clave=». No borra nada: ni la clave guardada ni la partida. */
+if(top!==self)throw document.documentElement.remove(),Error('marco');
+(async()=>{const s=navigator.serviceWorker,cola=location.hash,A=new URL('../',location.href).href,espera=ms=>new Promise(f=>setTimeout(f,ms)),plazo=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>null),espera(ms).then(()=>null)]);history.replaceState(null,'',location.pathname);
+const quien=w=>new Promise(si=>{if(!w)return si(0);const m=new MessageChannel();m.port1.onmessage=e=>si(e.data);setTimeout(()=>si(0),700);try{w.postMessage('quien',[m.port2])}catch{si(0)}});
+const abre=()=>location.replace(A+cola),coge=()=>plazo(s.getRegistration(A),3000);
+if(!s)return abre();let g=await coge();if(!g)return abre();
+for(let i=0;i<40;i++){if(await quien(g?.active)>3)return abre();
+  if(i===0||i===12)plazo(s.register(A+'sw.js',{scope:A,updateViaCache:'none'}).then(r=>r.update()),9000);
+  if(i===8){/* no cede el sitio: se da de baja y entra el nuevo desde cero */await plazo(g?.unregister(),3000);if(!await coge())return abre()}
+  await espera(500);g=await coge()??g}
+document.getElementById('t').textContent='El navegador no suelta la versión vieja. Ciérralo del todo, vuelve a abrirlo y toca otra vez el enlace.'})()</script></body></html>
