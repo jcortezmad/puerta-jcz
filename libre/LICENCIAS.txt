@@ -43,3 +43,7 @@ way to do this is to:
 
 -----
 3) Sonidos: sintesis propia (herramientas/estudio_sonido.py). Ninguna grabacion ajena.
+
+-----
+3) Metronomo: pulso_claves.mp3 y pulso_hat.mp3 - CC0 1.0 (dominio publico) - Versilian Community Sample Library (VCSL), de Versilian Studios LLC: https://github.com/sgossner/VCSL
+Recortados y pasados a MP3. Originales: Claves1_Hit_v3_rr1_Mid.wav y HiHat_HitC_v3_rr1_Mid.wav
